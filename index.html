@@ -365,9 +365,9 @@
     }
     
     .bar-fill{
-      width: 60%;
+      width: 80%;
       height: 100%;
-      background: #8fa89a;
+      background: #a8a48f;
       border-radius: 3px;
     }
     
@@ -528,8 +528,85 @@
   .peach svg{
     stroke: #1f1c1a;
   }
+  
+  .notification-bar{
+    display: flex;
+    align-items: center;
+  }
 
+  .status-bar{
+    padding-bottom: 16px;
+    margin-bottom: -16px;
+    cursor: grab;
+  }
 
+  .panel{
+    position: absolute;
+    inset: 56px 0 0 0;
+    padding: 0 20px;
+    background: #1f1c1a;
+    border-radius: 0 0 40px 40px;
+    z-index: 5;
+    opacity: 0;
+    transform: translateY(-30px);
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+
+  .panel.open{
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .notif, .toggle, .clear{
+    border: none;
+    border-radius: 20px;
+    padding: 16px;
+    background: #38322e;
+    color: #ece4da;
+  }
+
+  .notif{margin-bottom: 10px; }
+  .toggles{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .toggle.on{
+    background: #d9a384;
+    color: #1f1c1a;
+  }
+
+  .brightness{
+    width: 100%;
+    accent-color: #d9a384;
+  }
+
+  .dimmer{
+    position: absolute;
+    inset: 0;
+    border-radius: 40px;
+    background: black;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .flash.on{
+    background: white;
+    box-shadow: 0 0 20px 6px white;
+  }
+  
+  .test-buttons{
+    position: fixed;
+    left: 16px;
+    top:40%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
   </style>
 </head>
 <body>
@@ -540,7 +617,7 @@
         <span>9:41</span>
         <span>100%</span>
       </div>
-
+      
       <div class="clock">
         <div class="time">9:41</div>
         <div class="date">Monday, 16 November</div>
@@ -592,6 +669,26 @@
         <div class="home-bar"></div>
       </div>
 
+      <div class="panel notes-panel">
+        <h3>Notifications</h3>
+        <div class="notif-list"></div>
+        <button class="clear-btn">Clear all</button>
+        <div class="home-bar panel-close"></div>
+      </div>
+
+      <div class="panel control-panel">
+        <h3>Control center</h3>
+        <div class="toggles">
+          <button class="toggle">Wi-Fi</button>
+          <button class="toggle">Bluetooth</button>
+          <button class="toggle">Torch</button>
+          <button class="toggle">Do not disturb</button>
+        </div>
+        <p>Brightness</p>
+        <input type="range" class="brightness" min="30" max="100" value="100">
+        <div class="home-bar panel-close"></div>
+      </div>
+
       <div class="volume-hud">
         <span class="vol-label">Volume</span>
         <div class="vol-bar"><div class="vol-fill"></div></div>
@@ -618,6 +715,11 @@
   <div class="drag-hint">Drag background to rotate</div>
   <button class="flip-btn">Flip phone</button>
 
+  <div class="test-buttons">
+    <button id="show-notes">Notifications</button>
+    <button id="show-control">Control center</button>
+  </div>
+
   <script>
     const phone = document.querySelector('.phone');
     const front = document.querySelector('.front');
@@ -627,7 +729,8 @@
     });
     
     let lastTap = 0;
-    front.addEventListener('pointerup', function (){
+    front.addEventListener('pointerup', function (e){
+      if(e.target.closest('.panel')) return;
         const now = Date.now();
         if (now - lastTap < 350){
             front.classList.remove('locked');
@@ -748,6 +851,58 @@
 
     window.addEventListener('pointerup', function(){
       dragging = false;
+    });
+    const notesPanel = document.querySelector('.notes-panel');
+    const controlPanel = document.querySelector('.control-panel');
+    const statusBar = document.querySelector('.status-bar');
+
+    function closePanels() {
+      notesPanel.classList.remove('open');
+      controlPanel.classList.remove('open');
+    }
+
+    let swipeStart = null;
+    statusBar.addEventListener('pointerup', function(e){
+      swipeStart = { x:e.clientX, y:e.clientY };
+    });
+    window.addEventListener('pointerup', function(e){
+      if (!swipeStart) return;
+      if (e.clientY - swipeStart.y > 40) {
+        const box = statusBar.getBoundingClientRect();
+        const leftHalf = swipeStart.x < box.left + box.width / 2;
+        closePanels();
+        (leftHalf ? notesPanel : controlPanel).classList.add('open');
+      }
+      swipeStart = null;
+    });
+
+    document.querySelectorAll('.panel-close').forEach(function (bar){
+      bar.addEventListener('click', closePanels);
+    });
+    document.querySelector('.power').addEventListener('click', closePanels);
+
+    const list = document.querySelector('.notif-list');
+    ['Message: Hello?', 'Fitness: You have reached 1000 step goals!', 'System: Battery Fully charged'].forEach(function (text){
+      const card = document.createElement('div');
+      card.className = 'notif';
+      card.textContent = text;
+      list.appendChild(card);
+    });
+    document.querySelector('.clear-btn').addEventListener('click', function(){
+      list.textContent = 'No notifications';
+    });
+
+    document.querySelectorAll('.toggle').forEach(function (button){
+      button.addEventListener('click', function(){
+        const isOn = button.classList.toggle('on');
+        if(button.classList.contains('torch')) {
+          document.querySelector('.flash').classList.toggle('on', isOn);
+        }
+      });
+    });
+
+    document.querySelector('.brightness').addEventListener('input', function(e){
+      document.querySelector('.dimmer').style.opacity = 1 -e.target.value / 100;
     });
   </script>
 </body>
