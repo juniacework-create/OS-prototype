@@ -607,6 +607,13 @@
     flex-direction: column;
     gap: 12px;
   }
+  .test-buttons button{
+    padding: 12px 18px;
+    border: none;
+    border-radius: 20px;
+    background: #d9a384;
+    cursor: pointer;
+  }
   </style>
 </head>
 <body>
@@ -681,7 +688,7 @@
         <div class="toggles">
           <button class="toggle">Wi-Fi</button>
           <button class="toggle">Bluetooth</button>
-          <button class="toggle">Torch</button>
+          <button class="toggle torch">Torch</button>
           <button class="toggle">Do not disturb</button>
         </div>
         <p>Brightness</p>
@@ -903,6 +910,19 @@
 
     document.querySelector('.brightness').addEventListener('input', function(e){
       document.querySelector('.dimmer').style.opacity = 1 -e.target.value / 100;
+    });
+
+    function togglePanel(panel) {
+      const wasOpen = panel.classList.contains('open');
+      closePanels();
+      if(!wasOpen) panel.classList.add('open');
+    }
+
+    document.querySelector('#show-notes').addEventListener('click', function(){
+      togglePanel(notesPanel);
+    });
+    document.querySelector('#show-control').addEventListener('click', function(){
+      togglePanel(controlPanel);
     });
   </script>
 </body>
