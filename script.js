@@ -16,12 +16,7 @@ const phone = document.querySelector('.phone');
     });
 
     const appTitle = document.querySelector('.app-title');
-    document.querySelectorAll('.icon').forEach(function (icon) {
-      icon.addEventListener('click', function () {
-        appTitle.textContent = icon.querySelector('span').textContent;
-        front.classList.add('app-open');
-      });
-    });
+    
     document.querySelector('.home-bar').addEventListener('click', function () {
       front.classList.remove('app-open');
     });
@@ -56,27 +51,13 @@ const phone = document.querySelector('.phone');
         localStorage.setItem('marsians-note', notesInput.value);
     });
 
-    document.querySelectorAll('.icon').forEach(function(icon){
-        icon.addEventListener('click', function(){
-            const isNotes = icon.querySelector('span').textContent === 'Notes';
-            notesInput.style.display = isNotes ? 'block' : 'none';
-            appBody.style.display = isNotes ? 'none' : 'block';
-        });
-    });
+   
 
     document.querySelector('.power').addEventListener('click', function(){
       front.classList.remove('app-open');
       front.classList.toggle('locked');
     });
 
-    document.querySelectorAll('.app').forEach(function(app){
-      app.addEventListener('click', function(){
-        appTitle.textContent = app.dataset.name;
-        notesInput.style.display = 'none';
-        appBody.style.display = 'block';
-        front.classList.add('app-open');
-      });
-    });
 
     let volume = 5;
     let hudTimer;
@@ -139,7 +120,7 @@ const phone = document.querySelector('.phone');
     }
 
     let swipeStart = null;
-    statusBar.addEventListener('pointerup', function(e){
+    statusBar.addEventListener('pointerdown', function(e){
       swipeStart = { x:e.clientX, y:e.clientY };
     });
     window.addEventListener('pointerup', function(e){
@@ -193,4 +174,72 @@ const phone = document.querySelector('.phone');
     });
     document.querySelector('#show-control').addEventListener('click', function(){
       togglePanel(controlPanel);
+    });
+
+    const apps = {};
+    function openApp(name) {
+        appTitle.textContent = name;
+        notesInput.style.display = 'none';
+        appBody.style.display = 'block';
+        appBody.textContent = '';
+        if (apps[name]) {
+            apps[name](appBody);
+        } else {
+            appBody.textContent = 'Coming soon';
+        }
+        front.classList.add('app-open');
+    }
+
+    apps.Notes = function(){
+        notesInput.style.display = 'block';
+        appBody.style.display = 'none';
+    };
+
+    const wallpapers = {
+      Charcoal: '#1f1c1a',
+      Dusk: 'linear-gradient(160deg, #5a4a6b, #1f1c1a)',
+      Peach: 'linear-gradient(160deg, #7a5646, #1f1c1a)',
+      Sage: 'linear-gradient(160deg, #4d6358, #1f1c1a)',
+      Sky: 'linear-gradient(160deg, #4a5a7a, #1f1c1a)'
+    };
+
+    function setWallpaper(name) {
+      if(!wallpapers[name]) name = 'Charcoal';
+      front.style.setProperty('--wallpaper', wallpapers[name]);
+      localStorage.setItem('marsians-wallpaper', name);
+    }
+    setWallpaper(localStorage.getItem('marsians-wallpaper'));
+
+    apps.Settings = function(screen){
+      const label = document.createElement('p');
+      label.textContent = 'Wallpaper';
+      screen.appendChild(label);
+
+      const row = document.createElement('div');
+      row.className = 'swatch-row';
+      
+      Object.keys(wallpapers).forEach(function(name){
+        const swatch = document.createElement('div');
+        swatch.className = 'swatch';
+        swatch.title = name;
+        swatch.style.background = wallpapers[name];
+        swatch.addEventListener('click', function (){
+          setWallpaper(name);
+        });
+        row.appendChild(swatch);
+      });
+
+      screen.appendChild(row);
+    }
+
+    document.querySelectorAll('.icon').forEach(function (icon){
+        icon.addEventListener('click', function (){
+            openApp(icon.querySelector('span').textContent);
+        });
+    });
+
+    document.querySelectorAll('.app').forEach(function(app){
+        app.addEventListener('click', function(){
+            openApp(app.dataset.name);
+        });
     });

@@ -37,7 +37,7 @@
     }
 
     .front {
-      background: #1f1c1a;
+      background: var(--wallpaper, #1f1c1a);
       transform: translateZ(15px);
     }
 
@@ -86,7 +86,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: #1f1c1a;
+      background: transparent;
       padding: 0 20px;
       border-radius: 0 0 40px 40px;
       transition: opacity 0.4s;
@@ -276,13 +276,13 @@
 
     .app-screen {
      position:absolute;
-     top:56px;
+     top:0px;
      left:0; 
      right:0;
      bottom:0;
      background:#1f1c1a;
-     padding:0 20px;
-     border-radius:0 0 40px 40px;
+     padding:56px 20px 0;
+     border-radius:40px;
      opacity:0;
      pointer-events:none;
      transition:opacity 0.3s;
@@ -356,7 +356,7 @@
     }
     
     .bar-fill{
-      width: 80%;
+      width: 100%;
       height: 100%;
       background: #a8a48f;
       border-radius: 3px;
@@ -529,14 +529,16 @@
     padding-bottom: 16px;
     margin-bottom: -16px;
     cursor: grab;
+    position: relative;
+    z-index: 6;
   }
 
   .panel{
     position: absolute;
-    inset: 56px 0 0 0;
-    padding: 0 20px;
+    inset: 0;
+    padding: 56px 20px 0;
     background: #1f1c1a;
-    border-radius: 0 0 40px 40px;
+    border-radius: 40px;
     z-index: 5;
     opacity: 0;
     transform: translateY(-30px);
@@ -598,10 +600,32 @@
     flex-direction: column;
     gap: 12px;
   }
+
   .test-buttons button{
     padding: 12px 18px;
     border: none;
     border-radius: 20px;
     background: #d9a384;
+    cursor: pointer;
+  }
+
+  .clock, .hint{
+    transition: opacity 0.4s;
+  }
+
+  .front:not(.locked) .clock, .front:not(.locked) .hint{
+    opacity: 0;
+  }
+  
+  .swatch-row{
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .swatch{
+    width: 48px;
+    height:48px;
+    border-radius: 50%;
+    border: 3px solid #38322e;
     cursor: pointer;
   }
