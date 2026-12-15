@@ -298,9 +298,132 @@ const phone = document.querySelector('.phone');
 
    function nameFor(number) {
     const match = contacts.find(function (contact){
-      return
-    })
+      return contact.number === number;
+    });
+    return match ? match.name : number;
    }
+
+   function makeRow(title, subtitle, onClick) {
+    const row = document.createElement('button');
+    row.className = 'menu-row';
+    const top = document.createElement('div');
+    top.textContent = title;
+    const sub = document.createElement('div');
+    sub.className = 'row-sub';
+    sub.textContent = subtitle;
+    row.appendChild(top);
+    row.appendChild(sub);
+    row.addEventListener('click', onClick);
+    return row;
+   }
+
+   function placeCall(screen, number) {
+    addRecent(number);
+    screen.textContent = '';
+    appTitle.textContent = 'Calling';
+    const name = document.createElement('div');
+    name.className = 'call-name';
+    name.textContent = nameFor(number);
+    const status = document.createElement('div');
+    status.className = 'row-sub';
+    status.textContent = 'Calling...';
+    const end = document.createElement('button');
+    end.className = 'call-btn end';
+    end.textContent = 'End call';
+    end.addEventListener('click', function (){
+      showPhoneTab(screen, 'Keypad');
+    });
+    screen.appendChild(name);
+    screen.appendChild(status);
+    screen.appendChild(end);
+   };
+
+   const phoneTabs = {};
+
+   function showPhoneTab(screen, tab) {
+    screen.textContent = '';
+    appTitle.textContent = 'Phone';
+    const bar = document.createElement('div');
+    bar.className = 'tabs';
+    Object.keys(phoneTabs).forEach(function (name){
+      const button = document.createElement('button');
+      button.className = 'tab';
+      button.textContent = name;
+      button.classList.toggle('active', name === tab);
+      button.addEventListener('click', function (){
+        showPhoneTab(screen, name);
+      });
+      bar.appendChild(button);
+    });
+    screen.appendChild(bar);
+    const body = document.createElement('div');
+    screen.appendChild(body);
+    phoneTabs[tab](body, screen);
+   }
+
+   phoneTabs.Recents = function (body, screen){
+    const recents = getRecents();
+    if (recents.length === 0){
+      body.textContent = 'No recent Calls';
+      return;
+    }
+
+    recents.forEach(function (item){
+      body.appendChild(makeRow(nameFor(item.number), 'Outgoing \u00B7' + item.time, function(){
+        placeCall(screen, item.number);
+      }));
+    });
+   };
+
+   phoneTabs.Contacts = function (body, screen) {
+    contacts.forEach(function(contact){
+      body.appendChild(makeRow(contact.name, contact.number, function(){
+        placeCall(screen, contact.number);
+      }));
+    });
+   };
+
+   phoneTabs.Keypad = function(body, screen) {
+    let number = '';
+    const display = document.createElement('div');
+    display.className = 'dial-display';
+    const pad = document.createElement('div');
+    pad.className = 'keypad';
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].forEach(function (digit){
+      const key = document.createElement('button');
+      key.className = 'key';
+      key.textContent = digit;
+      key.addEventListener('click', function (){
+        number += digit;
+        display.textContent = number;
+      });
+      pad.appendChild(key);
+    });
+    const actions = document.createElement('div');
+    actions.className = 'call-row';
+    const del = document.createElement('button');
+    del.className = 'del-btn';
+    del.textContent = 'Delete';
+    del.addEventListener('click', function(){
+      number = number.slice(0, -1);
+      display.textContent = number;
+    });
+    const call = document.createElement('button');
+    call.className = 'call-btn';
+    call.textContent = 'Call';
+    call.addEventListener('click', function(){
+      if (number) placeCall(screen, number);
+    });
+    actions.appendChild(del);
+    actions.appendChild(call);
+    body.appendChild(display);
+    body.appendChild(pad);
+    body.appendChild(actions);
+   };
+
+   apps.Phone = function (screen){
+    showPhoneTab(screen, "Keypad");
+   };
     document.querySelectorAll('.icon').forEach(function (icon){
         icon.addEventListener('click', function (){
             openApp(icon.querySelector('span').textContent);

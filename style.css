@@ -664,3 +664,102 @@
   }
 
   .swatch.selected{ border-color: #d9a384;}
+  .tabs{
+    display: flex;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .tab{
+    flex: 1;
+    border: none;
+    border-radius: 20px;
+    padding: 10px;
+    background: #2b2724;
+    color: #ece4da;
+    font-family: inherit; 
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .tab.active{
+    background: #d9a384;
+    color: #1f1c1a;
+  }
+
+  .row-sub{
+    font-size: 13px;
+    color: #a89f94;
+    margin-top: 2px;
+  }
+  
+  .dial-display{
+    height: 48px;
+    line-height: 48px;
+    text-align: center;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: #ece4da;
+    margin: 8px 0;
+  }
+
+  .keypad{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .key{
+    height: 60px;
+    border: none;
+    border-radius: 30px;
+    background: #2b2724;
+    color: #ece4da;
+    font-family: inherit;
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .key:active{ background: #38322e;}
+
+  .call-row{
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .call-btn, .del-btn{
+    height: 56px;
+    border: none;
+    border-radius: 28px;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .call-btn{
+    flex: 1;
+    background: #8fb39a;
+    color: #1f1c1a;
+  }
+  .del-btn{
+    width: 96px;
+    background: #38322e;
+    color: #ece4da;
+  }
+
+  .call-btn.end{
+    width: 100%;
+    background: #c4705f;
+    margin-top: 40px;
+  }
+
+  .call-name{
+    font-size: 32px;
+    color: #ece4da;
+    text-align: center;
+    margin-top: 60px;
+  }
+
+  .call-name + .row-sub{
+    text-align: center;
+  }
