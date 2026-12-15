@@ -207,31 +207,74 @@ const phone = document.querySelector('.phone');
       if(!wallpapers[name]) name = 'Charcoal';
       front.style.setProperty('--wallpaper', wallpapers[name]);
       localStorage.setItem('marsians-wallpaper', name);
+      markSelectedSwatch();
     }
     setWallpaper(localStorage.getItem('marsians-wallpaper'));
 
-    apps.Settings = function(screen){
-      const label = document.createElement('p');
-      label.textContent = 'Wallpaper';
-      screen.appendChild(label);
-
-      const row = document.createElement('div');
-      row.className = 'swatch-row';
-      
-      Object.keys(wallpapers).forEach(function(name){
-        const swatch = document.createElement('div');
-        swatch.className = 'swatch';
-        swatch.title = name;
-        swatch.style.background = wallpapers[name];
-        swatch.addEventListener('click', function (){
-          setWallpaper(name);
-        });
-        row.appendChild(swatch);
+    function markSelectedSwatch() {
+      const current = localStorage.getItem('marsians-wallpaper');
+      document.querySelectorAll('.swatch').forEach(function (swatch){
+        swatch.classList.toggle('selected', swatch.title === current);
       });
-
-      screen.appendChild(row);
     }
+   const settingsPages = {};
+   
+   settingsPages.Wallpaper = function (screen){
+    const row = document.createElement('div');
+    row.className = 'swatch-row';
+    Object.keys(wallpapers).forEach(function (name){
+      const swatch = document.createElement('button');
+      swatch.className = 'swatch';
+      swatch.title = name;
+      swatch.style.background = wallpapers[name];
+      swatch.addEventListener('click', function(){
+        setWallpaper(name);
+      });
+      row.appendChild(swatch);
+    });
+    screen.appendChild(row);
+    markSelectedSwatch();
+   };
 
+   settingsPages['About Phone'] = function (screen) {
+    [['Model', 'Marsians x12e'], ['Software', 'Marsians OS Prototype'], ['Build', 'Version 0.1']].forEach(function (item){
+      const row = document.createElement('div');
+      row.className = 'info-row';
+      row.textContent = item[0] + ': ' + item[1];
+      screen.appendChild(row);
+    });
+   };
+
+   function showSettingsMenu(screen){
+    screen.textContent = '';
+    appTitle.textContent = 'Settings';
+    Object.keys(settingsPages).forEach(function (name){
+      const row = document.createElement('button');
+      row.className = 'menu-row';
+      row.textContent = name;
+      row.addEventListener('click', function (){
+        showSettingsPage(screen, name);
+      });
+      screen.appendChild(row);
+    });
+   }
+
+   function showSettingsPage(screen, name) {
+    screen.textContent = '';
+    appTitle.textContent = name;
+    const back = document.createElement('button');
+    back.className = 'back-btn';
+    back.textContent = '\u2039 Settings';
+    back.addEventListener('click', function(){
+      showSettingsMenu(screen);
+    });
+    screen.appendChild(back);
+    settingsPages[name](screen);
+   }
+
+   apps.Settings = function (screen) {
+    showSettingsMenu(screen);
+   };
     document.querySelectorAll('.icon').forEach(function (icon){
         icon.addEventListener('click', function (){
             openApp(icon.querySelector('span').textContent);
