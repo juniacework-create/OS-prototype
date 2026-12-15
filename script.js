@@ -237,7 +237,7 @@ const phone = document.querySelector('.phone');
    };
 
    settingsPages['About Phone'] = function (screen) {
-    [['Model', 'Marsians x12e'], ['Software', 'Marsians OS Prototype'], ['Build', 'Version 0.1']].forEach(function (item){
+    [['Model', 'Marsians x12e'], ['Software', ' x12-OS'], ['Build', 'Version 1.0']].forEach(function (item){
       const row = document.createElement('div');
       row.className = 'info-row';
       row.textContent = item[0] + ': ' + item[1];
@@ -275,6 +275,32 @@ const phone = document.querySelector('.phone');
    apps.Settings = function (screen) {
     showSettingsMenu(screen);
    };
+   const contacts = [
+    {name: "Jessica", number: '+237123456789'},
+    {name: "Mumsie", number: '+237987654321'},
+    {name: "Derby", number: '+237678693149'},
+    {name: "Me(You)", number: '+237689409153'}
+   ];
+
+   function getRecents() {
+    const saved = localStorage.getItem('recents');
+    return saved ? JSON.parse(saved) : [];
+   }
+
+   function  addRecent(number) {
+    const recents = getRecents();
+    recents.unshift({
+      number: number,
+      time: new Date().toLocaleTimeString('en-GB', {hour: '2 digit', minute: '2 digit'})
+    });
+    localStorage.setItem('recents', JSON.stringify(recents.slice(0, 6)));
+   }
+
+   function nameFor(number) {
+    const match = contacts.find(function (contact){
+      return
+    })
+   }
     document.querySelectorAll('.icon').forEach(function (icon){
         icon.addEventListener('click', function (){
             openApp(icon.querySelector('span').textContent);
