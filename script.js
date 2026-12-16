@@ -139,26 +139,86 @@ const phone = document.querySelector('.phone');
     });
     document.querySelector('.power').addEventListener('click', closePanels);
 
-    const list = document.querySelector('.notif-list');
-    ['Message: Hello?', 'Fitness: You have reached 1000 step goals!', 'System: Battery Fully charged'].forEach(function (text){
-      const card = document.createElement('div');
-      card.className = 'notif';
-      card.textContent = text;
-      list.appendChild(card);
-    });
+    const notifications = [
+      {app: 'Messages', text: 'Hello'},
+      {app: 'Fitness', text: 'You have reached 1000 step goals!'},
+      {app: 'System', text: 'Battery fully charged'}
+    ];
+
+    const notifViews = [
+      {box: document.querySelector('.notif-list'), max: 20 },
+      {box: document.querySelector('.lock-notifs'), max: 3}
+    ];
+
+    function renderNotifications() {
+      notifViews.forEach(function (view) {
+        view.box.textContent = '';
+        notifications.slice(0, view.max).forEach(function (item){
+          const card = document.createElement('div');
+          card.className = 'notif';
+          const app = document.createElement('div');
+          app.className = 'row-sub';
+          app.textContent = item.app;
+          const text = document.createElement('div');
+          text.textContent = item.text;
+          card.appendChild(app);
+          card.appendChild(text);
+          view.box.appendChild(card);
+        });
+        if (notifications.length === 0 && view.box.classList.contains('notif-list')) {
+          view.box.textContent = 'No notifications';
+        }
+      });
+    }
+
+    const toggled = {};
+    const banner = document.querySelector('.banner')
+    let bannerTimer;
+
+    function showBanner(app, text) {
+      banner.textContent = '';
+      const title = document.createElement('div');
+      title.className = 'row-sub';
+      title.textContent = app;
+      const body = document.createElement('div');
+      body.textContent = text;
+      banner.appendChild(title);
+      banner.appendChild(body);
+      banner.classList.add('show');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeOut(function(){
+        banner.classList.remove('show');
+      }, 3000); 
+    }
+
+    function addNotification(app, text) {
+      notifications.unshift({app: app, text: text});
+      renderNotifications();
+      if (!toggled['Do not Disturb']) showBanner(app,text);
+    }
+
     document.querySelector('.clear-btn').addEventListener('click', function(){
-      list.textContent = 'No notifications';
+      notifications.length = 0;
+      renderNotifications();
     });
+
+    renderNotifications();
 
     document.querySelectorAll('.toggle').forEach(function (button){
       button.addEventListener('click', function(){
         const isOn = button.classList.toggle('on');
-        if(button.classList.contains('torch')) {
+        const name = button.textContent;
+        toggled[name] = isOn;
+
+        const icon = document.querySelector('.status-icon[data-icon="' +name + '"]');
+        if (icon) icon.hidden = !isOn;
+
+        if (button.classList.contains('torch')){
           document.querySelector('.flash').classList.toggle('on', isOn);
+          addNotification('Torch', isOn ? 'Torch is on' : 'Torch turned off');
         }
       });
     });
-
     document.querySelector('.brightness').addEventListener('input', function(e){
       document.querySelector('.dimmer').style.opacity = 1 -e.target.value / 100;
     });
@@ -291,7 +351,7 @@ const phone = document.querySelector('.phone');
     const recents = getRecents();
     recents.unshift({
       number: number,
-      time: new Date().toLocaleTimeString('en-GB', {hour: '2 digit', minute: '2 digit'})
+      time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})
     });
     localStorage.setItem('recents', JSON.stringify(recents.slice(0, 6)));
    }
