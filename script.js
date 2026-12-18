@@ -186,7 +186,7 @@ const phone = document.querySelector('.phone');
       banner.appendChild(body);
       banner.classList.add('show');
       clearTimeout(bannerTimer);
-      bannerTimer = setTimeOut(function(){
+      bannerTimer = setTimeout(function(){
         banner.classList.remove('show');
       }, 3000); 
     }
@@ -573,7 +573,7 @@ const phone = document.querySelector('.phone');
     form.appendChild(input);
     form.appendChild(sendButton);
     screen.appendChild(back);
-    screen.appendchild(chat);
+    screen.appendChild(chat);
     screen.appendChild(form);
     redrawChat = draw;
     draw();
