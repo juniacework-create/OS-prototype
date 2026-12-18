@@ -194,7 +194,7 @@ const phone = document.querySelector('.phone');
     function addNotification(app, text) {
       notifications.unshift({app: app, text: text});
       renderNotifications();
-      if (!toggled['Do not Disturb']) showBanner(app,text);
+      if (!toggled['Do not disturb']) showBanner(app,text);
     }
 
     document.querySelector('.clear-btn').addEventListener('click', function(){

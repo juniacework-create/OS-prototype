@@ -251,6 +251,7 @@
       top: 250px;
       height: 100px;
       border-radius: 0 4px 4px 0;
+      background: #1f1c1a;
     }
 
     .power {
@@ -258,6 +259,7 @@
       top: 160px;
       height: 56px;
       border-radius: 4px 0 0 4px;
+      background: #1f1c1a;
     }
 
     .flip-btn {
@@ -289,7 +291,7 @@
     }
 
     .front.app-open .app-screen {
-     opacity:1;
+      opacity:1;
       pointer-events:auto;
     }
 
@@ -552,7 +554,7 @@
     pointer-events: auto;
   }
 
-  .notif, .toggle, .clear{
+  .notif, .toggle, .clear-btn{
     border: none;
     border-radius: 20px;
     padding: 16px;
@@ -861,3 +863,4 @@
     font-size: 15px;
     cursor: pointer;
   }
+  
