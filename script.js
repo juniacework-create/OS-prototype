@@ -18,6 +18,7 @@ const phone = document.querySelector('.phone');
     const appTitle = document.querySelector('.app-title');
     
     document.querySelector('.home-bar').addEventListener('click', function () {
+      stopCamera();
       front.classList.remove('app-open');
     });
 
@@ -253,6 +254,99 @@ const phone = document.querySelector('.phone');
     apps.Notes = function(){
         notesInput.style.display = 'block';
         appBody.style.display = 'none';
+    };
+
+    const PHOTO_KEY = 'marsians-photos';
+
+    function getPhotos() {
+      try {
+        return JSON.parse(localStorage.getItem(PHOTO_KEY)) ||[];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePhoto(photo) {
+      const photos = getPhotos();
+      photos.unshift(photo);
+      try{
+        localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
+        return true;
+      } catch (e) {
+        return  false;
+      }
+    }
+
+    let cameraStream = null;
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(function (track){ track.stop(); });
+        cameraStream = null;
+      }
+    }
+
+    apps.Camera = function (screen) {
+      const video = document.createElement('video');
+      video.className = 'cam-video';
+      video.autoplay = true;
+      video.playsInline = true;
+      video.muted = true;
+      screen.appendChild(video);
+
+      const shutter = document.createElement('button');
+      shutter.className = 'shutter';
+      screen.appendChild(shutter);
+
+      const thumb = document.createElement('img');
+      thumb.className = 'cam-thumb';
+      screen.appendChild(thumb);
+
+      shutter.addEventListener('click', function(){
+        if (!video.videoWidth) return;
+
+        const canvas =  document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = Math.round(video.videoHeight * 480 / video.videoWidth);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const photo = canvas.toDataURL('image/jpeg', 0.7);
+        thumb.src = photo;
+        if (!savePhoto(photo)) showBanner('Camera', 'Storage full, delete some photos');
+      });
+
+      navigator.mediaDevices.getUserMedia({video: true})
+      .then(function(stream) {
+        const stillOnCamera = front.classList.contains('app-open') && appTitle.textContent === 'Camera';
+        if (!stillOnCamera) {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          return;
+        }
+        cameraStream = stream;
+        video.srcObject = stream;
+      })
+      .catch(function() { screen.textContent = 'Camera unavailable'; });
+    };
+
+    apps.Gallery = function (screen) {
+      const photos = getPhotos();
+
+      if (photos.length === 0) {
+        screen.textContent = 'No photos yet';
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'gallery-grid';
+
+      photos.forEach(function (src){
+        const img = document.createElement('img');
+        img.src = src;
+        img.className = 'gallery-photo';
+        grid.appendChild(img);
+      });
+
+      screen.appendChild(grid);
     };
 
     const wallpapers = {
