@@ -484,6 +484,115 @@ const phone = document.querySelector('.phone');
    apps.Phone = function (screen){
     showPhoneTab(screen, "Keypad");
    };
+
+   const replies = ['Haha okay!', 'Sounds good', 'Can we talk later?', 'On my way', 'Nice one', 'Send me the details'];
+   let redrawChat = null;
+
+   function getChats() {
+    const saved = localStorage.getItem('marsians-messages');
+    if (saved) return JSON.parse(saved);
+    const chats = {};
+    chats[contacts[0].name] = [{from: 'them', text: 'Hey, are you free later?'}];
+    chats[contacts[1].name] = [{from: 'them', text: 'Call me when yo get a chance'}];
+    return chats;
+   }
+
+   function saveChats(chats) {
+    localStorage.setItem('marsians-messages', JSON.stringify(chats));
+   }
+
+   function addMessage(name, from, text) {
+    const chats = getChats();
+    chats[name] = chats[name] || [];
+    chats[name].push({ from: from, text: text});
+    saveChats(chats);
+   }
+
+   function showConversations(screen){
+    screen.textContent = '';
+    appTitle.textContent = 'Messages';
+    redrawChat = null;
+    const chats = getChats();
+    contacts.forEach(function (contact){
+      const messages = chats[contact.name] || [];
+      const last = messages.length ? messages[messages.length - 1].text : 'No messages yet';
+      screen.appendChild(makeRow(contact.name, last, function(){
+        showChat(screen, contact.name);
+      }));
+    });
+   }
+
+   function showChat(screen, name) {
+    screen.textContent = '';
+    appTitle.textContent = name;
+
+    const back = document.createElement('button');
+    back.className = 'back-btn';
+    back.textContent = '\u2039 Messages';
+    back.addEventListener('click', function (){
+      showConversations(screen);
+    });
+
+    const chat = document.createElement('div');
+    chat.className = 'chat';
+    const form = document.createElement('div');
+    form.className = 'chat-form';
+    const input = document.createElement('input');
+    input.className = 'chat-input';
+    input.placeholder = 'Message';
+    const sendButton = document.createElement('button');
+    sendButton.className  ='send-btn';
+    sendButton.textContent = 'Send';
+    
+    function draw(){
+      chat.textContent = '';
+      (getChats()[name] || []).forEach(function(message){
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ' + message.from;
+        bubble.textContent = message.text;
+        chat.appendChild(bubble);
+      });
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function send() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage(name, 'me', text);
+      input.value = '';
+      draw();
+      setTimeout(function (){
+        recieveReply(name);
+      }, 1500);
+    }
+    sendButton.addEventListener('click', send);
+    input.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') send();
+    });
+
+    form.appendChild(input);
+    form.appendChild(sendButton);
+    screen.appendChild(back);
+    screen.appendchild(chat);
+    screen.appendChild(form);
+    redrawChat = draw;
+    draw();
+   }
+
+   function recieveReply(name) {
+    const text = replies[Math.floor(Math.random()* replies.length)];
+    addMessage(name, 'them', text);
+    const watching = front.classList.contains('app-open') &&appTitle.textContent === name;
+    if (watching && redrawChat) {
+      redrawChat();
+    } else {
+      addNotification('Messages', name + ':' + text);
+    }
+   }
+
+   apps.Messages = function (screen) {
+    showConversations(screen);
+   };
     document.querySelectorAll('.icon').forEach(function (icon){
         icon.addEventListener('click', function (){
             openApp(icon.querySelector('span').textContent);

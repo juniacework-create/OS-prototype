@@ -803,3 +803,61 @@
   }
 
   .banner.show{ opacity: 1; transform: translateY(0); }
+
+  .chat {
+    height: 400px;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+
+  .bubble {
+    width: fit-content;
+    max-width: 75%;
+    margin: 6px 0;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 15px;
+  }
+
+  .bubble.me {
+    margin-left: auto;
+    background: #d9a384;
+    color: #1f1c1a;
+  }
+
+  .bubble.them {
+    background: #38322e;
+    color: #ece4da;
+  }
+
+  .chat-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  
+  .chat-input{
+    flex: 1;
+    height: 48px;
+    border: none;
+    outline: none;
+    border-radius: 24px;
+    padding: 0 18px;
+    background: #2b2724;
+    color: #ece4da;
+    font-family: inherit;
+    font-size: 15px;
+    user-select: text; 
+  }
+
+  .send-btn {
+    width: 80px;
+    height: 48px;
+    border: none;
+    border-radius: 24px;
+    background: #d9a384;
+    color: #1f1c1a;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
