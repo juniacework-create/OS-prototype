@@ -901,4 +901,25 @@
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 6px;
+    cursor: pointer;
+  }
+  
+  .viewer-photo{
+    width: 100%;
+    display: block;
+    border-radius: 12px;
+  }
+
+  .viewer-btn{
+    margin: 12px 8px 0 0;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #3a332e;
+    color: #f4d9c6;
+    cursor: pointer;
+  }
+
+  .viewer-btn.danger{
+    background: #8a3b32;
   }

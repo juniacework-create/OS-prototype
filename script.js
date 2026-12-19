@@ -266,15 +266,19 @@ const phone = document.querySelector('.phone');
       }
     }
 
-    function savePhoto(photo) {
-      const photos = getPhotos();
-      photos.unshift(photo);
-      try{
+    function setPhotos(photos) {
+      try {
         localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
         return true;
       } catch (e) {
-        return  false;
+        return false;
       }
+    }
+
+    function savePhoto(photo){
+      const photos = getPhotos();
+      photos.unshift(photo);
+      return setPhotos(photos);
     }
 
     let cameraStream = null;
@@ -329,26 +333,57 @@ const phone = document.querySelector('.phone');
     };
 
     apps.Gallery = function (screen) {
-      const photos = getPhotos();
 
-      if (photos.length === 0) {
-        screen.textContent = 'No photos yet';
-        return;
+      function render() {
+        screen.textContent = '';
+        const photos = getPhotos();
+
+        if (photos.length === 0) {
+          screen.textContent = 'No photos yet';
+          return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'gallery-grid';
+
+        photos.forEach(function (src, index){
+          const img = document.createElement('img');
+          img.src = src;
+          img.className = 'gallery-photo';
+          img.addEventListener('click', function(){ openViewer(photos, index); });
+          grid.appendChild(img);
+        });
+
+        screen.appendChild(grid);
       }
 
-      const grid = document.createElement('div');
-      grid.className = 'gallery-grid';
+      function openViewer(photos, index) {
+        screen.textContent = '';
 
-      photos.forEach(function (src){
-        const img = document.createElement('img');
-        img.src = src;
-        img.className = 'gallery-photo';
-        grid.appendChild(img);
-      });
+        const big = document.createElement('img');
+        big.src = photos[index];
+        big.className = 'viewer-photo';
+        
+        const back = document.createElement('button');
+        back.textContent = 'Back';
+        back.className = 'viewer-btn';
+        back.addEventListener('click', render);
 
-      screen.appendChild(grid);
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.className = 'viewer-btn danger';
+        del.addEventListener('click', function(){
+          photos.splice(index, 1);
+          setPhotos(photos);
+          render();
+        });
+
+        screen.append(big, back, del);
+      }
+
+      render();
     };
-
+    
     const wallpapers = {
       Charcoal: '#1f1c1a',
       Dusk: 'linear-gradient(160deg, #5a4a6b, #1f1c1a)',
