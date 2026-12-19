@@ -281,6 +281,8 @@ const phone = document.querySelector('.phone');
       return setPhotos(photos);
     }
 
+    
+
     let cameraStream = null;
 
     function stopCamera() {
@@ -289,6 +291,41 @@ const phone = document.querySelector('.phone');
         cameraStream = null;
       }
     }
+
+  
+    const MAX_TOTAL = 100 * 1024 * 1024;
+    const tracks = [];
+    const player = new Audio();
+    let currentTrack = -1;
+
+    function totalSize() {
+      return tracks.reduce(function (sum, t){return sum + t.size; }, 0);
+    }
+
+    function addFiles(fileList) {
+      Array.from(fileList).forEach(function (file){
+        if (!file.name.toLowerCase().endsWith('.mp3')) {
+          showBanner('Music', file.name + 'is not an .mp3');
+          return;
+        }
+        tracks.push({
+          title: file.name.replace(/\.mp3$/i, ''),
+          size: file.size,
+          url: URL.createObjectURL(file)
+        });
+      });
+    }
+
+    function playTrack(index) {
+      currentTrack = index;
+      player.src = tracks[index].url;
+      player.play().catch(function(){
+        showBanner('Music', 'Could not play this file');
+      });
+    }
+
+    window.addEventListener('dragover', function(e) { e.preventDefault(); });
+    window.addEventListener('drop', function (e){ e.preventDefault(); });
 
     apps.Camera = function (screen) {
       const video = document.createElement('video');
@@ -371,6 +408,8 @@ const phone = document.querySelector('.phone');
         screen.appendChild(grid);
       }
 
+
+
       function openViewer(photos, index) {
         screen.textContent = '';
 
@@ -393,6 +432,52 @@ const phone = document.querySelector('.phone');
         });
 
         screen.append(big, back, del);
+      }
+
+      render();
+    };
+
+    apps.Music = function (screen) {
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = '.mp3,audio/mpeg';
+      picker.multiple = true;
+      picker.addEventListener('change', function(){
+        addFiles(picker.files);
+        render();
+      });
+
+      function render() {
+        screen.textContent = '';
+
+        const zone = document.createElement('div');
+        zone.className = 'drop-zone';
+        zone.textContent = tracks.length === 0
+        ? '📁 Drop .mp3 files here or tap to import'
+        : '+ Add more songs';
+
+        zone.addEventListener('click', function (){ picker.click(); });
+        zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('over'); });
+        zone.addEventListener('dragleave', function() { zone.classList.remove('over'); });
+        zone.addEventListener('drop', function (e){
+          e.preventDefault();
+          zone.classList.remove('over');
+          addFiles(e.dataTransfer.files);
+          render();
+        });
+        screen.appendChild(zone);
+
+        const used = document.createElement('div');
+        used.className = 'storage-note';
+        used.textContent = (totalSize() / 1048576).toFixed(1) + '/100 MB used';
+
+        tracks.forEach(function (track, index){
+          const row = document.createElement('div');
+          row.className = 'track';
+          row.textContent = track.title;
+          row.addEventListener('click', function(){ playTrack(index); });
+          screen.appendChild(row);
+        });
       }
 
       render();

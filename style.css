@@ -946,3 +946,33 @@
     opacity: 0.9;
     transition: none;
   }
+
+  .track{
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: #2b2724;
+    color: #ece4da;
+    cursor: pointer;
+  }
+
+  .drop-zone {
+    padding: 22px 14px;
+    margin-bottom: 8px;
+    border: 2px dashed #a89f94;
+    border-radius: 16px;
+    text-align: center;
+    color:#ece4da;
+    cursor: pointer;
+  }
+
+  .drop-zone.over{
+    background: #38322e;
+    border-color: #f4d9c6;
+  }
+
+  .storage-note{
+    font-size: 12px;
+    color: #a89f94;
+    margin-bottom: 12px;
+  }
