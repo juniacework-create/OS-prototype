@@ -288,6 +288,9 @@
      opacity:0;
      pointer-events:none;
      transition:opacity 0.3s;
+     display: flex;
+     flex-direction: column;
+     padding-bottom: 40px;
     }
 
     .front.app-open .app-screen {
@@ -304,6 +307,11 @@
     .app-body { 
      color:#a89f94;
      margin-top:12px;
+     flex: 1;
+     min-height: 0;
+     overflow-y: auto;
+     touch-action: pan-y;
+     scrollbar-width: none;
     }
 
     .home-bar {
@@ -922,4 +930,19 @@
 
   .viewer-btn.danger{
     background: #8a3b32;
+  }
+
+  .cam-flash{
+    position: absolute;
+    inset: 0;
+    border-radius: 40px;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .cam-flash.on{
+    opacity: 0.9;
+    transition: none;
   }

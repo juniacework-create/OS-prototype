@@ -306,6 +306,10 @@ const phone = document.querySelector('.phone');
       thumb.className = 'cam-thumb';
       screen.appendChild(thumb);
 
+      const flash = document.createElement('div');
+      flash.className = 'cam-flash';
+      screen.appendChild(flash);
+
       shutter.addEventListener('click', function(){
         if (!video.videoWidth) return;
 
@@ -315,8 +319,18 @@ const phone = document.querySelector('.phone');
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
 
         const photo = canvas.toDataURL('image/jpeg', 0.7);
-        thumb.src = photo;
-        if (!savePhoto(photo)) showBanner('Camera', 'Storage full, delete some photos');
+        
+        if (savePhoto(photo)) {
+          thumb.src = photo;
+          showBanner('Camera', 'Photo saved');
+        } else {
+          showBanner('Camera', 'Storage full delete some photos');
+        }
+
+        flash.classList.add('on');
+        setTimeout(function (){
+          flash.classList.remove('on');
+        }, 120);
       });
 
       navigator.mediaDevices.getUserMedia({video: true})
@@ -383,7 +397,7 @@ const phone = document.querySelector('.phone');
 
       render();
     };
-    
+
     const wallpapers = {
       Charcoal: '#1f1c1a',
       Dusk: 'linear-gradient(160deg, #5a4a6b, #1f1c1a)',
