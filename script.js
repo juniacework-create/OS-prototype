@@ -302,26 +302,379 @@ const phone = document.querySelector('.phone');
       return tracks.reduce(function (sum, t){return sum + t.size; }, 0);
     }
 
-    function addFiles(fileList) {
-      Array.from(fileList).forEach(function (file){
-        if (!file.name.toLowerCase().endsWith('.mp3')) {
-          showBanner('Music', file.name + 'is not an .mp3');
-          return;
-        }
-        tracks.push({
-          title: file.name.replace(/\.mp3$/i, ''),
-          size: file.size,
-          url: URL.createObjectURL(file)
+    let db = null;
+
+    function openDB() {
+      return new Promise(function(resolve, reject){
+        const req = indexedDB.open('marsians-music', 1);
+        req.onupgradeneeded = function() {
+          req.result.createObjectStore('songs',{keyPath: 'id', autoIncrement: true });
+        };
+        req.onsuccess = function () { db = req.result; resolve(db); }
+        req.onerror = function () { reject(req.error); };
+      });
+    }
+
+    function wrap(request) {
+      return new Promise(function (resolve, reject) {
+        request.onsuccess = function () { resolve(request.result); };
+        request.onerror = function () { reject(request.error); };
+      });
+    }
+
+    function songStore(mode) {
+      return db.transaction('songs', mode).objectStore('songs');
+    }
+
+    function dbAll()       { return wrap(songStore('readonly').getAll()); }
+    function dbPut(song)   { return wrap(songStore('readwrite').put(song)); }
+    function dbDelete(id)  { return wrap(songStore('readwrite').delete(id)); }
+
+    function upgradeSong(song) {
+      if (song.artist !== undefined) return Promise.resolve(song);
+      return readTags(song.blob).then(function (tags){
+        song.cover = tags.cover;
+        song.artist = tags.artist;
+        song.tagTitle = tags.tagTitle;
+        return dbPut(song).then(function () { return song; });
+      });
+    }
+
+    function loadLibrary() {
+      return dbAll().then(function (songs) {
+        return Promise.all(songs.map(upgradeSong));
+      }).then(function (songs){
+        songs.forEach(function (song){
+          song.url = URL.createObjectURL(song.blob);
+          if (song.cover) song.coverUrl = URL.createObjectURL(song.cover);
+          tracks.push(song);
         });
       });
+    }
+
+    const ready = openDB().then(loadLibrary).catch(function (){
+      showBanner('Music', 'Could not open your library');
+    });
+
+    function readTags(file) {
+      return new Promise(function (resolve){
+        const empty = {
+          cover: null,
+          artist:null,
+          tagTitle: null
+        };
+        if (!window.jsmediatags) { resolve(empty); return; }
+        window.jsmediatags.read(file, {
+          onSuccess: function (tag) {
+            const t = tag.tags;
+            let cover = null;
+            if (t.picture) {
+              cover = new Blob([new Uint8Array(t.picture.data)], {type: t.picture.format });
+            }
+            resolve({ cover: cover, artist: t.artist || null, tagTitle: t.title || null });
+          },
+          onError: function() { resolve(empty); }
+        });
+      });
+    }
+
+    function addFiles(fileList) {
+      let running = totalSize();
+
+      const jobs = Array.from(fileList).map(function (file) {
+        if (!file.name.toLowerCase().endsWith('.mp3')) {
+          showBanner('Music',file.name + ' is not an .mp3');
+          return Promise.resolve();
+        }
+        if (running + file.size > MAX_TOTAL) {
+          showBanner('Music', 'Files above 100MB limit!');
+          return Promise.resolve();
+        }
+        running += file.size;
+
+        const song = {
+          title: file.name.replace(/\.mp3$/i, ''),
+          size: file.size,
+          blob: file,
+          added: Date.now(),
+          plays: 0,
+          lastPlayed: null,
+          favourite: false,
+          cover: null
+        };
+
+        return readTags(file).then(function (tags) {
+          song.cover = tags.cover;
+          song.artist = tags.artist;
+          song.tagTitle = tags.tagTitle;
+          return dbPut(song);
+        }).then(function (id) {
+          song.id = id;
+          song.url = URL.createObjectURL(file);
+          if (song.cover) song.coverUrl = URL.createObjectURL(song.cover);
+          tracks.push(song);
+        }).catch(function () {
+          showBanner('Music', 'Could not save' + file.name);
+        });
+      });
+
+      return Promise.all(jobs);
     }
 
     function playTrack(index) {
       currentTrack = index;
       player.src = tracks[index].url;
+      notify();
       player.play().catch(function(){
         showBanner('Music', 'Could not play this file');
       });
+    }
+
+    function togglePlay() {
+      if (currentTrack === -1) {
+        if (tracks.length) playTrack(0);
+        return;
+      }
+      if (player.paused) {player.play(); } else {player.pause(); }
+    }
+
+    function playNext() {
+      if (!tracks.length) return;
+      playTrack((currentTrack + 1) % tracks.length);
+    }
+
+    function playPrev() {
+      if (!tracks.length) return;
+      playTrack((currentTrack - 1 + tracks.length) % tracks.length);
+    }
+
+    player.onended = playNext;
+
+    function fmt(sec) {
+      if (!isFinite(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function makeBtn(label, onClick) {
+      const b = document.createElement('button');
+      b.className = 'np-btn';
+      b.textContent = label;
+      b.addEventListener('click', onClick);
+      return b;
+    }
+
+    const suscribers = [];
+
+    function suscribe(el, fn) {
+      suscribers.push({ el: el, fn: fn});
+    }
+
+    function notify() {
+      for (let i = suscribers.length -1; i >= 0; i--) {
+        if (!suscribers[i].el.isConnected) suscribers.splice(i, 1);
+        else suscribers[i].fn();
+      }
+    }
+
+    player.onplay = notify;
+    player.onpause = notify;
+    player.ontimeupdate = notify;
+    player.onloadedmetadata = notify;
+    player.onvolumechange = notify;
+
+    function songTitle(song){
+      return song.tagTitle || song.title;
+    }
+
+    function buildCard() {
+      const card = document.createElement('div');
+      card.className = 'now-playing';
+
+      const disc = document.createElement('div');
+      disc.className = 'disc';
+
+      const eq = document.createElement('div');
+      eq.className = 'eq';
+      for (let i = 0; i < 4; i++) eq.appendChild(document.createElement('span'));
+
+      const title = document.createElement('div');
+      title.className = 'np-title';
+
+      const bar = document.createElement('div');
+      bar.className = 'np-bar';
+      const fill = document.createElement('div');
+      fill.className = 'np-fill';
+      bar.appendChild(fill);
+
+      const time = document.createElement('div');
+      time.className = 'np-time';
+
+      const controls = document.createElement('div');
+      controls.className = 'np-controls';
+      const playBtn = makeBtn('▶', togglePlay);
+      controls.append(makeBtn('⏮', playPrev), playBtn, makeBtn('⏭', playNext));
+
+      card.append(disc, eq, title, bar, time, controls);
+
+      function sync(){
+        title.textContent = currentTrack === -1 ? 'Nothing Playing': songTitle(tracks[currentTrack]);
+        card.classList.toggle('playing', !player.paused);
+        playBtn.textContent = player.paused ? '▶' : '⏸';
+        const pct = player.duration ? (player.currentTime / player.duration) * 100 : 0;
+        fill.style.width = pct + '%';
+        time.textContent = fmt(player.currentTime) + ' / ' + fmt(player.duration);
+      }
+
+      suscribe(card, sync);
+      sync();
+      return card;
+    }
+
+    let artMode = localStorage.getItem('marsians-art-mode') || 'cover';
+
+    function openNowPlaying(screen) {
+      const page = document.createElement('div');
+      page.className = 'np-page';
+
+      const bg = document.createElement('div');
+      bg.className = 'np-bg';
+
+      const back = document.createElement('button');
+      back.className = 'np-back';
+      back.textContent = 'back';
+
+      const pill = document.createElement('div');
+      pill.className = 'np-pill';
+      const highlight = document.createElement('div');
+      highlight.className = 'np-pill-thumb';
+      const coverTab = document.createElement('button');
+      coverTab.textContent = 'Cover';
+      const discTab = document.createElement('button');
+      discTab.textContent = 'Disc';
+      pill.append(highlight, coverTab, discTab);
+
+      const art = document.createElement('div');
+      art.className = 'np-art';
+      const coverImg = document.createElement('img');
+      coverImg.className = 'np-cover';
+      const disc = document.createElement('div');
+      disc.className = 'disc-big';
+      art.append(coverImg, disc);
+
+      const title = document.createElement('div');
+      title.className = 'np-title';
+      const artist = document.createElement('div');
+      artist.className = 'np-artist';
+
+      const seek = document.createElement('input');
+      seek.type = 'range';
+      seek.min = 0;
+      seek.max = 1000;
+      seek.value = 0;
+      seek.className = 'np-seek';
+
+      const time = document.createElement('div');
+      time.className = 'np-time';
+
+      const controls = document.createElement('div');
+      controls.className = 'np-controls';
+      const playBtn = makeBtn('▶', togglePlay);
+      controls.append(makeBtn('⏮', playPrev), playBtn, makeBtn('⏭', playNext));
+
+      const volRow = document.createElement('div');
+      volRow.className = 'np-vol-row';
+      const vol = document.createElement('input');
+      vol.type = 'range';
+      vol.min = 0;
+      vol.max = 1;
+      vol.step = 0.01;
+      vol.className = 'np-vol';
+      volRow.append('🔈', vol);
+
+      page.append(bg, back, pill, art, title, artist, seek, time, controls, volRow);
+
+      let shownCover = null;
+      let seeking = false;
+
+      function sync(){
+        const song = tracks[currentTrack];
+        const hasCover = !!(song && song.coverUrl);
+        const mode = hasCover ? artMode : 'disc';
+
+        page.classList.toggle('playing', !player.paused);
+        title.textContent = song ? songTitle(song) : 'Nothing Playing';
+        artist.textContent = song && song.artist ? song.artist : '';
+
+        const url = hasCover ? song.coverUrl : null;
+        if (url !== shownCover) {
+          shownCover = url;
+          if (url) coverImg.src = url; else coverImg.removeAttribute('src');
+          bg.style.backgroundImage = url ? 'url("' + url + '")' : 'none';
+        }
+        coverImg.style.display = mode === 'cover' ? 'block' : 'none';
+        disc.style.display = mode === 'disc' ? 'block' : 'none';
+
+        pill.classList.toggle('disc-mode', mode === 'disc');
+        pill.classList.toggle('disabled', !hasCover);
+        coverTab.classList.toggle('on', mode === 'cover');
+        discTab.classList.toggle('on', mode === 'disc');
+
+        playBtn.textContent = player.paused ? '▶' : '⏸';
+        if (!seeking) seek.value = player.duration ? (player.currentTime / player.duration) * 1000 : 0;
+        time.textContent = fmt(player.currentTime) + ' / ' + fmt(player.duration);
+        vol.value = player.volume;
+      }
+
+      function setMode(mode) {
+        const song = tracks[currentTrack];
+        if (!(song && song.coverUrl)) return;
+        artMode = mode;
+        localStorage.setItem('marsians-art-mode', mode);
+        sync();
+      }
+
+      function closePage() {
+        page.classList.remove('open');
+        setTimeout(function (){ page.remove(); }, 250);
+      }
+
+      back.addEventListener('click', closePage);
+      coverTab.addEventListener('click', function() { setMode('cover'); });
+      discTab.addEventListener('click', function() { setMode('disc'); });
+
+      let startX = null;
+      pill.addEventListener('pointerdown', function(e){
+        startX = e.clientX;
+        pill.setPointerCapture(e.pointerId);
+      });
+      pill.addEventListener('pointerup', function (e){
+        if (startX === null) return;
+        const dx = e.clientX - startX;
+        startX = null;
+        if (dx > 20) setMode('disc');
+        else if (dx < -20) setMode('cover');
+        else{
+          const r = pill.getBoundingClientRect();
+          setMode(e.clientX < r.left + r.width / 2 ? 'cover' : 'disc');
+        }
+      });
+
+      seek.addEventListener('pointerdown', function() { seeking = true; });
+      seek.addEventListener('input', function() {
+        if (player.duration) player.currentTime = (seek.value / 1000) * player.duration;
+      });
+      seek.addEventListener('change', function () {seeking = false; });
+      seek.addEventListener('pointerup', function () { seeking = false });
+
+      vol.addEventListener('input', function() { player.volume = Number(vol.value); });
+
+      suscribe(page, sync);
+      screen.appendChild(page);
+      sync();
+      void page.offsetWidth;
+      page.classList.add('open');
     }
 
     window.addEventListener('dragover', function(e) { e.preventDefault(); });
@@ -443,12 +796,18 @@ const phone = document.querySelector('.phone');
       picker.accept = '.mp3,audio/mpeg';
       picker.multiple = true;
       picker.addEventListener('change', function(){
-        addFiles(picker.files);
-        render();
+        addFiles(picker.files).then(render);
       });
 
       function render() {
         screen.textContent = '';
+        screen.appendChild(buildCard());
+
+        const openBtn = document.createElement('button');
+        openBtn.className = 'np-open';
+        openBtn.textContent = 'Open full player';
+        openBtn.addEventListener('click', function () { openNowPlaying(screen); });
+        screen.appendChild(openBtn);
 
         const zone = document.createElement('div');
         zone.className = 'drop-zone';
@@ -459,17 +818,17 @@ const phone = document.querySelector('.phone');
         zone.addEventListener('click', function (){ picker.click(); });
         zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('over'); });
         zone.addEventListener('dragleave', function() { zone.classList.remove('over'); });
-        zone.addEventListener('drop', function (e){
+        zone.addEventListener('drop', function(e){
           e.preventDefault();
           zone.classList.remove('over');
-          addFiles(e.dataTransfer.files);
-          render();
+          addFiles(e.dataTransfer.files).then(render);
         });
         screen.appendChild(zone);
 
         const used = document.createElement('div');
         used.className = 'storage-note';
-        used.textContent = (totalSize() / 1048576).toFixed(1) + '/100 MB used';
+        used.textContent = (totalSize() / 1048576).toFixed(1) + ' / 100 MB used';
+        screen.appendChild(used);
 
         tracks.forEach(function (track, index){
           const row = document.createElement('div');
@@ -480,7 +839,7 @@ const phone = document.querySelector('.phone');
         });
       }
 
-      render();
+      ready.then(render);
     };
 
     const wallpapers = {
