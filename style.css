@@ -1275,3 +1275,62 @@
     color: #a89f94;
   }
   .np-vol { flex: 1; }
+  
+  .pin-screen{
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    padding: 130px 30px 0;
+    background: linear-gradient(#3a2f29, #1f1c1a 60%);
+    border-radius: 40px;
+  }
+  
+  .pin-dots{
+    height: 40px;
+    text-align: center;
+    color: #d9a384;
+    font-size: 24px;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+  }
+
+  .pin-screen::before {
+    content: 'Enter PIN';
+    display: block;
+    text-align: center;
+    color: #ece4da;
+    font-size: 18px;
+    margin-bottom: 16px; 
+  }
+
+  .pin-screen .key{
+    width: 70px;
+    height: 70px;
+    padding: 0;
+    justify-self: center;
+    border-radius: 50%;
+  }
+
+  .pin-screen{ background: #1f1c1a; }
+
+  .pin-screen .key {
+    width: auto;
+    height: 60px;
+    justify-self: stretch;
+    border: none;
+    border-radius: 30px;
+  }
+
+  .pin-screen .key:nth-child(10) {font-size: 14px; }
+  .pin-dots { letter-spacing: 12px; }
+
+  .clock{ margin-top: 56px; }
+  .time { font: 700 128px/0.92 'Quicksand', sans-serif; white-space: pre-line; color: #d9a384; }
+  .date{ color: #ece4da; margin-top: 14px; }
+  .lock-notifs{ margin-top: 28px; }
+  .hint{ bottom: 52px; }
+  .lock-btn{ position: absolute; bottom: 34px; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #38322e; font-size: 20px; }
+  .lock-btn.left{ left: 28px; }
+  .lock-btn.right{ right: 28px; }
+  .lock-btn.on { background: #d9a384; }
+  .front:not(.locked) .lock-bttn { display: none; }

@@ -7,10 +7,10 @@ const phone = document.querySelector('.phone');
     
     let lastTap = 0;
     front.addEventListener('pointerup', function (e){
-      if(e.target.closest('.panel')) return;
+      if(e.target.closest('.panel, .pin-screen')) return;
         const now = Date.now();
         if (now - lastTap < 350){
-            front.classList.remove('locked');
+            tryUnlock();
         }
         lastTap = now;
     });
@@ -33,7 +33,7 @@ const phone = document.querySelector('.phone');
       else if (hour < 18) greeting ='Good afternoon';
 
       document.querySelector('.status-bar span').textContent = time;
-      document.querySelector('.time').textContent = time;
+      document.querySelector('.time').textContent = time.replace(':', '\n');
       document.querySelector('.date').textContent = date;
       document.querySelector('.widget-time').textContent = time;
       document.querySelector('.widget-date').textContent = date;
@@ -56,7 +56,11 @@ const phone = document.querySelector('.phone');
 
     document.querySelector('.power').addEventListener('click', function(){
       front.classList.remove('app-open');
-      front.classList.toggle('locked');
+      
+      const pinScreen = front.querySelector('.pin-screen');
+      if (pinScreen) piinScreen.remove();
+      else if (front.classList.contains('locked')) tryUnlock();
+      else front.classList.add('locked');
     });
 
 
@@ -892,6 +896,31 @@ const phone = document.querySelector('.phone');
     });
    };
 
+   settingsPages['Screen Lock'] = function (screen) {
+    if(!getPinInfo()){
+      screen.appendChild(makeRow('Set PIN', '4 numbers', function (){
+        const pin = prompt('New 4-digit PIN');
+        if (!/^\d{4}$/.test(pin)) return;
+        setPin(pin).then(function () {
+          showSettingsPage(screen, 'Screen Lock');
+        });
+      }));
+    } else {
+      screen.appendChild(makeRow(' Remove PIN ', ' Needs your PIN', function () {
+        checkPin(prompt('Current PIN')).then(function(correct) {
+          if (!correct) return;
+          removePin();
+          showSettingsPage(screen, 'Screen Lock');
+        });
+      }));
+    }
+    const glowOn = localStorage.getItem('marsians-glow') !== 'off';
+    screen.appendChild(makeRow('Key glow', glowOn ? 'On (tap to turn off)' : 'Off (tap to turn on)', function () {
+      localStorage.setItem('marsians-glow', glowOn ? 'off' : 'on' );
+      showSettingsPage(screen, 'Screen Lock');
+    }));
+   };
+
    function showSettingsMenu(screen){
     screen.textContent = '';
     appTitle.textContent = 'Settings';
@@ -949,6 +978,22 @@ const phone = document.querySelector('.phone');
     });
     return match ? match.name : number;
    }
+   apps.Browser = function (screen) {
+    screen.textContent = '';
+
+    const box = document.createElement('input');
+    box.className = 'chat-input';
+    box.placeholder = 'Search marsians';
+
+    box.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      if (box.value === '')  return;
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(box.value));
+      box.value = '';
+    });
+
+    screen.appendChild(box);
+   };
 
    function makeRow(title, subtitle, onClick) {
     const row = document.createElement('button');
@@ -1191,3 +1236,105 @@ const phone = document.querySelector('.phone');
             openApp(app.dataset.name);
         });
     });
+
+    const PIN_KEY = 'marsians-pin';
+
+    function getPinInfo() {
+      try{
+        return JSON.parse(localStorage.getItem(PIN_KEY));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function hashPin(pin, salt) {
+      const bytes = new TextEncoder().encode(salt + pin);
+      return crypto.subtle.digest('SHA-256', bytes).then(function (buf){
+        return Array.from(new Uint8Array(buf)).map(function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+      });
+    }
+
+    function setPin(pin) {
+      const salt = crypto.randomUUID();
+      return hashPin(pin, salt).then(function (hash){
+        localStorage.setItem(PIN_KEY, JSON.stringify({ hash: hash, salt: salt, length: pin.length}));
+      });
+    }
+
+    function removePin(){
+      localStorage.removeItem(PIN_KEY);
+    }
+
+    function checkPin(pin) {
+      const info = getPinInfo();
+      return hashPin(pin, info.salt).then(function(hash){
+        return hash === info.hash;
+      });
+    }
+    
+    function showPinScreen(){
+      const screen = document.createElement('div');
+      screen.className = 'pin-screen';
+      const dots = document.createElement('div');
+      dots.className = 'pin-dots';
+      const pad = document.createElement('div');
+      pad.className = 'keypad';
+
+      let typed = '';
+
+      ['1','2','3','4','5','6','7','8','9', 'Cancel', '0', '⌫'].forEach(function (number){
+        const key = document.createElement('button');
+        key.className = 'key';
+        key.textContent = number;
+        key.addEventListener('click', function(){
+          if (number === 'Cancel') { screen.remove(); return; }
+          if (number === '⌫') {
+            typed = typed.slice(0, -1);
+            dots.textContent = '●'.repeat(typed.length);
+            return;
+          }
+
+          if (localStorage.getItem('marsians-glow') !== 'off') {
+            const hue = Math.random() * 360;
+            key.style.background = 'linear-gradient(135deg, hsl(' + hue + ', 70%, 85%), hsl(' + (hue + 40) + ', 70%, 72%))';
+            key.style.color = '#1f1c1a';
+
+            setTimeout(function () {
+              key.style.background = '';
+              key.style.color = '';
+            }, 300);
+          }
+          typed = typed + number;
+          dots.textContent = '●'.repeat(typed.length);
+          if(typed.length === 4) {
+            checkPin(typed).then(function (correct) {
+              if (correct) {
+                front.classList.remove('locked');
+                screen.remove();
+              } else {
+                typed = '';
+                dots.textContent = 'Wrong PIN';
+              }
+            });
+          }
+        });
+        pad.appendChild(key);
+      });
+
+      dots.textContent = '○○○○'
+      screen.append(dots, pad);
+      front.appendChild(screen);
+    }
+    function tryUnlock() {
+      if(!front.classList.contains('locked')) return;
+      if(!getPinInfo()) {
+        front.classList.remove('locked');
+        return;
+      }
+      if (!front.querySelector('.pin-screen')) {
+        showPinScreen();
+      }
+    }
+    
