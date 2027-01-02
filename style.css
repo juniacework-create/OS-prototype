@@ -1385,3 +1385,4 @@
   .dock .app[data-name="Camera"]   { background: #d4a59a; }
   .dock .app svg { stroke: #1f1c1a; }
   .panel{ z-index: 9; }
+  .back .camera { background: #38322e; border: 2px solid #4a423c; margin: 14px; }
