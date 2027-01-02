@@ -7,7 +7,7 @@ const phone = document.querySelector('.phone');
     
     let lastTap = 0;
     front.addEventListener('pointerup', function (e){
-      if(e.target.closest('.panel, .pin-screen')) return;
+      if(e.target.closest('.panel, .pin-screen, .lock-btn')) return;
         const now = Date.now();
         if (now - lastTap < 350){
             tryUnlock();
@@ -58,7 +58,7 @@ const phone = document.querySelector('.phone');
       front.classList.remove('app-open');
       
       const pinScreen = front.querySelector('.pin-screen');
-      if (pinScreen) piinScreen.remove();
+      if (pinScreen) pinScreen.remove();
       else if (front.classList.contains('locked')) tryUnlock();
       else front.classList.add('locked');
     });
@@ -536,6 +536,7 @@ const phone = document.querySelector('.phone');
       return card;
     }
 
+    document.querySelector('.control-panel').insertBefore(buildCard(), document.querySelector('.control-panel .home-bar'));
     let artMode = localStorage.getItem('marsians-art-mode') || 'cover';
 
     function openNowPlaying(screen) {
@@ -847,7 +848,7 @@ const phone = document.querySelector('.phone');
     };
 
     const wallpapers = {
-      Charcoal: '#1f1c1a',
+      Charcoal: 'var(--bg)',
       Dusk: 'linear-gradient(160deg, #5a4a6b, #1f1c1a)',
       Peach: 'linear-gradient(160deg, #7a5646, #1f1c1a)',
       Sage: 'linear-gradient(160deg, #4d6358, #1f1c1a)',
@@ -978,21 +979,61 @@ const phone = document.querySelector('.phone');
     });
     return match ? match.name : number;
    }
-   apps.Browser = function (screen) {
+
+   apps.Browser = function(screen){
     screen.textContent = '';
-
+    const logo = document.createElement('div');
+    logo.className = 'web-logo';
+    logo.textContent  = 'marsians';
     const box = document.createElement('input');
-    box.className = 'chat-input';
-    box.placeholder = 'Search marsians';
+    box.className = 'chat-input web-box';
+    box.placeholder = 'Search Here';
+    const row = document.createElement('div');
+    row.className = 'web-links';
 
-    box.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter') return;
-      if (box.value === '')  return;
-      window.open('https://www.google.com/search?q=' + encodeURIComponent(box.value));
-      box.value = '';
+    function go(text){
+      text = text.trim();
+      if (text === '') return;
+      const isAddress = text.includes('.') && !text.includes(' ');
+      window.open(isAddress ? 'https://' + text
+        : 'https://www.google.com/search?q=' +encodeURIComponent(text));
+      box.value = '';  
+    }
+
+    box.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') go(box.value);
     });
 
-    screen.appendChild(box);
+    ['youtube.com', 'github.com', 'instagram.com'].forEach(function(site){
+      const tile = document.createElement('button');
+      tile.textContent = site.split('.')[0];
+      tile.addEventListener('click', function(){ go(site); });
+      row.appendChild(tile);
+    });
+
+    screen.append(logo, box, row);
+   };
+   const themes = {
+    Clay:   ['#d9a384', '#1f1c1a', '#2b2724', '#38322e'],
+    Plum:   ['#b794e0', '#1d1824', '#2a2333', '#372e43'],
+    Ocean:  ['#7fb3d5', '#151d24', '#1f2a34', '#2a3845'],
+    Forest: ['#94bf8a', '#171e18', '#222c23', '#2d3a2e']
+   };
+
+   function setTheme(name){
+    if (!themes[name]) name = 'Clay';
+    ['--accent', '--bg', '--card', '--raised'].forEach(function(nickname, i){
+      document.documentElement.style.setProperty(nickname, themes[name][i]);
+    });
+    localStorage.setItem('marsians-theme', name);
+   }
+
+   setTheme(localStorage.getItem('marsians-theme'));
+
+   settingsPages.Theme = function(screen){
+    Object.keys(themes).forEach(function(name){
+      screen.appendChild(makeRow(name, 'Tap to apply', function() { setTheme(name); }));
+    });
    };
 
    function makeRow(title, subtitle, onClick) {
@@ -1267,13 +1308,12 @@ const phone = document.querySelector('.phone');
       localStorage.removeItem(PIN_KEY);
     }
 
-    function checkPin(pin) {
+    function checkPin(pin){
       const info = getPinInfo();
       return hashPin(pin, info.salt).then(function(hash){
         return hash === info.hash;
       });
     }
-    
     function showPinScreen(){
       const screen = document.createElement('div');
       screen.className = 'pin-screen';
@@ -1313,6 +1353,7 @@ const phone = document.querySelector('.phone');
               if (correct) {
                 front.classList.remove('locked');
                 screen.remove();
+                if (screen.dataset.next) openApp(screen.dataset.next);
               } else {
                 typed = '';
                 dots.textContent = 'Wrong PIN';
@@ -1337,4 +1378,27 @@ const phone = document.querySelector('.phone');
         showPinScreen();
       }
     }
+
+
+    document.querySelector('.lock-btn.left').addEventListener('click', function () {
+      document.querySelector('.toggle.torch').click();
+      this.classList.toggle('on');
+    });
+
+    document.querySelector('.lock-btn.right').addEventListener('click', function (){
+      tryUnlock();
+      const keypad = front.querySelector('.pin-screen');
+      if (keypad) keypad.dataset.next = 'Camera';
+      else if (!front.classList.contains('locked')) openApp('Camera')
+    });
+
+    let swipeY = null;
+    front.addEventListener('pointerdown', function (e) {
+      swipeY = e.target.closest('.panel, .pin-screen, .lock-btn, .status-bar') ? null : e.clientY;
+    });
+
+    front.addEventListener('pointerup', function (e){
+      if (swipeY !== null && swipeY - e.clientY > 60) tryUnlock();
+      swipeY = null;
+    });
     
